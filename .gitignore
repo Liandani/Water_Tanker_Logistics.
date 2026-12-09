@@ -1,0 +1,42 @@
+
+# Logs
+*.log
+
+# Environment & credentials
+.env
+.env.*
+!.env.example
+/auth.json
+
+# Laravel & PHP
+.phpactor.json
+.phpunit.result.cache
+/.phpunit.cache
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+
+# Dependencies
+/vendor
+/node_modules
+
+# Laravel generated files
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+
+# IDE & Editors
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vscode
+/.zed
+
+# macOS & Windows
+.DS_Store
+._*
+Thumbs.db

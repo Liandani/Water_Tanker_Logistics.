@@ -1,0 +1,60 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tirtamandiri-app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      APP_NAME: "Tirta Mandiri Water Tanker Logistics"
+      APP_ENV: local
+      APP_KEY: base64:y5y7Kc8gb2QO4DP8cRZAOOMTXoaDDBPqZB+31yt+RuM=
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8080
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: water_tanker_logistics
+      DB_USERNAME: tirtamandiri
+      DB_PASSWORD: tirtamandiri_secret
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+    volumes:
+      - storage_data:/var/www/html/storage/app/public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tirtamandiri-net
+
+  db:
+    image: mysql:8.0
+    container_name: tirtamandiri-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: water_tanker_logistics
+      MYSQL_USER: tirtamandiri
+      MYSQL_PASSWORD: tirtamandiri_secret
+      MYSQL_ROOT_PASSWORD: root_secret
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_secret"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - tirtamandiri-net
+
+volumes:
+  db_data:
+  storage_data:
+
+networks:
+  tirtamandiri-net:
+    driver: bridge
