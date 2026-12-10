@@ -44,6 +44,25 @@
                         @enderror
                     </div>
 
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="branch_name" class="form-label fw-semibold small text-dark">Admin Cabang Mana <span class="text-danger">*</span></label>
+                            <input id="branch_name" type="text" class="form-control @error('branch_name') is-invalid @enderror" name="branch_name" value="{{ old('branch_name') }}" required placeholder="Contoh: Cabang Surabaya Barat">
+                            @error('branch_name')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="col-6">
+                            <label for="position" class="form-label fw-semibold small text-dark">Jabatan</label>
+                            <input id="position" type="text" class="form-control @error('position') is-invalid @enderror" name="position" value="{{ old('position') }}" placeholder="Admin Cabang">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label fw-semibold small text-dark">Alamat Lengkap</label>
+                        <textarea id="address" class="form-control @error('address') is-invalid @enderror" name="address" rows="2" placeholder="Alamat domisili atau kantor cabang">{{ old('address') }}</textarea>
+                    </div>
+
                     <div class="mb-3">
                         <label for="security_key" class="form-label fw-semibold small text-danger">Security Activation Key <span class="badge bg-danger">Wajib</span></label>
                         <input id="security_key" type="password" class="form-control @error('security_key') is-invalid @enderror" name="security_key" required placeholder="Masukkan kunci otorisasi admin">

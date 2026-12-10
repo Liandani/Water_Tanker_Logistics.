@@ -55,7 +55,7 @@
 
                         <div class="mb-3">
                             <label for="delivery_address" class="form-label fw-semibold small text-dark">Alamat Lengkap Pengiriman <span class="text-danger">*</span></label>
-                            <textarea class="form-control @error('delivery_address') is-invalid @enderror" id="delivery_address" name="delivery_address" rows="3" required placeholder="Contoh: Jl. Hayam Wuruk No. 125, Gambir, Jakarta Pusat (Pintu Loading Belakang)">{{ old('delivery_address', $customer->address) }}</textarea>
+                            <textarea class="form-control @error('delivery_address') is-invalid @enderror" id="delivery_address" name="delivery_address" rows="3" required placeholder="Contoh: Jl. HR. Moch. Mangundiprojo KM 3.5, Buduran, Sidoarjo (Pintu Loading Pabrik)">{{ old('delivery_address', $customer->address) }}</textarea>
                             @error('delivery_address')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -143,11 +143,11 @@
                         <div class="row g-2">
                             <div class="col-6">
                                 <label class="small text-muted fw-semibold">Latitude</label>
-                                <input type="text" class="form-control form-control-sm bg-light" id="latitude" name="latitude" value="{{ old('latitude', $customer->latitude ?? -6.200000) }}" readonly required>
+                                <input type="text" class="form-control form-control-sm bg-light" id="latitude" name="latitude" value="{{ old('latitude', $customer->latitude ?? -7.3964000) }}" readonly required>
                             </div>
                             <div class="col-6">
                                 <label class="small text-muted fw-semibold">Longitude</label>
-                                <input type="text" class="form-control form-control-sm bg-light" id="longitude" name="longitude" value="{{ old('longitude', $customer->longitude ?? 106.816666) }}" readonly required>
+                                <input type="text" class="form-control form-control-sm bg-light" id="longitude" name="longitude" value="{{ old('longitude', $customer->longitude ?? 112.7050000) }}" readonly required>
                             </div>
                         </div>
                         <small class="text-success mt-1 d-block" id="distanceDisplay">
@@ -177,6 +177,24 @@
                             <span class="text-muted">Tarif Kirim per KM:</span>
                             <span class="text-secondary">Rp {{ number_format($tariff->delivery_price_per_km, 0, ',', '.') }}/KM</span>
                         </div>
+
+                        @if($activeSchemes->isNotEmpty())
+                            <div class="p-2 rounded bg-light border mb-3 small">
+                                <div class="fw-bold text-dark-blue mb-1" style="font-size: 0.78rem;">
+                                    <i class="bi bi-tags-fill text-primary-blue me-1"></i> Skema Tarif Aktif Berlaku:
+                                </div>
+                                @foreach($activeSchemes as $scheme)
+                                    <div class="d-flex justify-content-between text-secondary" style="font-size: 0.75rem;">
+                                        <span>{{ $scheme->name }}</span>
+                                        <span class="fw-semibold {{ $scheme->type === 'discount' ? 'text-success' : 'text-dark' }}">{{ $scheme->formattedRate() }}</span>
+                                    </div>
+                                @endforeach
+                                <div class="d-flex justify-content-between border-top mt-1 pt-1 fw-semibold">
+                                    <span>Penyesuaian Skema:</span>
+                                    <span id="displaySchemeAdjustment">Rp 0</span>
+                                </div>
+                            </div>
+                        @endif
 
                         <hr class="my-2">
 
@@ -209,9 +227,14 @@
     const waterRate = {{ (float) $tariff->water_price_per_liter }};
     const deliveryRate = {{ (float) $tariff->delivery_price_per_km }};
     const baseFee = {{ (float) $tariff->base_fee }};
+    const activeSchemes = @json($activeSchemes->map(fn ($s) => [
+        'type' => $s->type,
+        'calculation_type' => $s->calculation_type,
+        'amount' => (float) $s->amount,
+    ])->values());
 
-    let initialLat = parseFloat(document.getElementById('latitude').value) || -6.200000;
-    let initialLng = parseFloat(document.getElementById('longitude').value) || 106.816666;
+    let initialLat = parseFloat(document.getElementById('latitude').value) || -7.3964000;
+    let initialLng = parseFloat(document.getElementById('longitude').value) || 112.7050000;
 
     // Initialize Leaflet Map
     const map = L.map('orderMap').setView([initialLat, initialLng], 12);
@@ -339,10 +362,27 @@
 
         const waterPrice = volume * waterRate;
         const deliveryPrice = baseFee + (distance * deliveryRate * fleet.trips);
-        const totalPrice = waterPrice + deliveryPrice;
+        const baseSubtotal = waterPrice + deliveryPrice;
+
+        let schemeAdjustment = 0;
+        activeSchemes.forEach(function (scheme) {
+            let mag = scheme.amount;
+            if (scheme.calculation_type === 'per_liter') mag = volume * scheme.amount;
+            else if (scheme.calculation_type === 'per_km') mag = distance * scheme.amount;
+            else if (scheme.calculation_type === 'percentage') mag = baseSubtotal * (scheme.amount / 100);
+            schemeAdjustment += (scheme.type === 'discount' ? -mag : mag);
+        });
+
+        const totalPrice = Math.max(0, Math.round(baseSubtotal + schemeAdjustment));
 
         document.getElementById('displayWaterPrice').innerText = 'Rp ' + waterPrice.toLocaleString('id-ID');
         document.getElementById('displayDeliveryPrice').innerText = 'Rp ' + deliveryPrice.toLocaleString('id-ID');
+        const adjEl = document.getElementById('displaySchemeAdjustment');
+        if (adjEl) {
+            const prefix = schemeAdjustment < 0 ? '- ' : '+ ';
+            adjEl.innerText = prefix + 'Rp ' + Math.abs(Math.round(schemeAdjustment)).toLocaleString('id-ID');
+            adjEl.className = schemeAdjustment < 0 ? 'text-success fw-bold' : 'text-dark fw-bold';
+        }
         document.getElementById('displayTotalPrice').innerText = 'Rp ' + totalPrice.toLocaleString('id-ID');
     }
 

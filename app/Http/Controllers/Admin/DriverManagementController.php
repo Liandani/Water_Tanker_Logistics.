@@ -29,12 +29,12 @@ class DriverManagementController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('license_number', 'like', "%{$search}%")
-                  ->orWhere('identity_number', 'like', "%{$search}%")
-                  ->orWhereHas('user', function ($uq) use ($search) {
-                      $uq->where('name', 'like', "%{$search}%")
-                         ->orWhere('email', 'like', "%{$search}%")
-                         ->orWhere('phone', 'like', "%{$search}%");
-                  });
+                    ->orWhere('identity_number', 'like', "%{$search}%")
+                    ->orWhereHas('user', function ($uq) use ($search) {
+                        $uq->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -54,7 +54,7 @@ class DriverManagementController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'phone' => ['required', 'string', 'max:20'],
-            'license_number' => ['nullable', 'string', 'max:50'],
+            'license_number' => ['required', 'string', 'min:5', 'max:50'],
             'identity_number' => ['nullable', 'string', 'max:50'],
             'availability_status' => ['required', 'in:Aktif,Libur,On Delivery'],
             'password' => ['required', 'string', 'min:8'],
@@ -76,8 +76,8 @@ class DriverManagementController extends Controller
                 'identity_number' => $validated['identity_number'] ?? null,
                 'availability_status' => $validated['availability_status'],
                 'verification_status' => 'verified', // Directly verified by admin
-                'current_latitude' => -6.2088000,
-                'current_longitude' => 106.8456000,
+                'current_latitude' => -7.3964000,
+                'current_longitude' => 112.7050000,
             ]);
 
             ActivityLog::log('DRIVER_CREATED_ADMIN', "Admin menambahkan data driver baru {$validated['name']}.");
@@ -89,12 +89,14 @@ class DriverManagementController extends Controller
     public function show(Driver $driver)
     {
         $driver->load(['user', 'assignments.order.customer', 'assignments.vehicle', 'ratings.customer']);
+
         return view('admin.drivers.show', compact('driver'));
     }
 
     public function edit(Driver $driver)
     {
         $driver->load('user');
+
         return view('admin.drivers.edit', compact('driver'));
     }
 
@@ -102,9 +104,9 @@ class DriverManagementController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $driver->user_id],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$driver->user_id],
             'phone' => ['required', 'string', 'max:20'],
-            'license_number' => ['nullable', 'string', 'max:50'],
+            'license_number' => ['required', 'string', 'min:5', 'max:50'],
             'identity_number' => ['nullable', 'string', 'max:50'],
             'availability_status' => ['required', 'in:Aktif,Libur,On Delivery'],
             'verification_status' => ['required', 'in:pending,verified,rejected'],
@@ -120,7 +122,7 @@ class DriverManagementController extends Controller
                 'status' => $validated['status'],
             ];
 
-            if (!empty($validated['password'])) {
+            if (! empty($validated['password'])) {
                 $userData['password'] = Hash::make($validated['password']);
             }
 
@@ -180,4 +182,3 @@ class DriverManagementController extends Controller
         return redirect()->route('admin.drivers.index')->with('success', "Driver {$name} berhasil dihapus.");
     }
 }
-

@@ -53,13 +53,36 @@
                         @enderror
                     </div>
 
-                    <div class="col-12">
+                    @php
+                        $selectedDriverId = old('driver_id', $vehicle->driver_id ?? $vehicle->currentAssignment?->driver_id);
+                    @endphp
+                    <div class="col-md-6">
                         <label for="status" class="form-label small fw-bold text-dark">Status Operasional <span class="text-danger">*</span></label>
                         <select id="status" class="form-select @error('status') is-invalid @enderror" name="status" required>
                             <option value="Ready" {{ old('status', $vehicle->status) === 'Ready' ? 'selected' : '' }}>Ready (Siap Ditugaskan)</option>
                             <option value="On Duty" {{ old('status', $vehicle->status) === 'On Duty' ? 'selected' : '' }}>On Duty (Sedang Bertugas)</option>
                             <option value="Maintenance" {{ old('status', $vehicle->status) === 'Maintenance' ? 'selected' : '' }}>Maintenance (Servis / Perbaikan)</option>
                         </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="driver_id" class="form-label small fw-bold text-dark">Tugas Berjalan / Driver</label>
+                        <select id="driver_id" class="form-select @error('driver_id') is-invalid @enderror" name="driver_id">
+                            <option value="">-- Belum Ditugaskan --</option>
+                            @foreach($drivers as $drv)
+                                <option value="{{ $drv->id }}" {{ (string) $selectedDriverId === (string) $drv->id ? 'selected' : '' }}>
+                                    {{ $drv->user?->name ?? 'Driver #' . $drv->id }} ({{ $drv->license_number ?? 'Tanpa SIM' }} - {{ $drv->availability_status }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('driver_id')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                        @if($vehicle->currentAssignment)
+                            <small class="text-primary-blue d-block mt-1">
+                                <i class="bi bi-info-circle me-1"></i> Sedang terhubung ke order #{{ $vehicle->currentAssignment->order?->order_number }}.
+                            </small>
+                        @endif
                     </div>
 
                     <div class="col-12">

@@ -63,8 +63,8 @@
                             <span><i class="bi bi-shield-lock-fill text-danger me-2"></i> <strong>Admin</strong>: admin@tirtamandiri.co.id</span>
                             <span class="badge bg-danger">Admin</span>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-primary text-start d-flex justify-content-between align-items-center" onclick="fillLogin('hendri@hotelsantika.co.id', 'password123')">
-                            <span><i class="bi bi-building text-primary me-2"></i> <strong>Pelanggan</strong>: Hotel Santika</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary text-start d-flex justify-content-between align-items-center" onclick="fillLogin('hendri@holcimbeton.co.id', 'password123')">
+                            <span><i class="bi bi-building text-primary me-2"></i> <strong>Pelanggan</strong>: Holcim Batching Plant</span>
                             <span class="badge bg-primary">Pelanggan</span>
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-success text-start d-flex justify-content-between align-items-center" onclick="fillLogin('budi.driver@tirtamandiri.co.id', 'password123')">

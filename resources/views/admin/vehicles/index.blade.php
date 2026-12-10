@@ -95,6 +95,11 @@
                                     <i class="bi bi-person-fill text-primary"></i> {{ $v->currentAssignment->driver->user->name }}
                                 </div>
                                 <small class="text-muted">Order: #{{ $v->currentAssignment->order->order_number }}</small>
+                            @elseif($v->driver && $v->driver->user)
+                                <div class="small fw-semibold text-dark">
+                                    <i class="bi bi-person-badge-fill text-success"></i> {{ $v->driver->user->name }}
+                                </div>
+                                <small class="text-muted">Driver Ditugaskan ({{ $v->driver->availability_status }})</small>
                             @else
                                 <span class="text-muted small">-</span>
                             @endif

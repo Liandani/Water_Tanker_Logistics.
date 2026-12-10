@@ -3,14 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\FinancialTransaction;
 use App\Models\Order;
 use App\Models\TariffSetting;
 use App\Models\Vehicle;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 
 class AdminDashboardController extends Controller
 {
@@ -101,6 +99,7 @@ class AdminDashboardController extends Controller
     public function monitoringMaps()
     {
         $tariff = TariffSetting::current();
+
         return view('admin.monitoring.maps', compact('tariff'));
     }
 
@@ -132,9 +131,9 @@ class AdminDashboardController extends Controller
                     $markerColor = 'yellow';
                 }
 
-                // If coordinates not set, default to company depot or offset slightly
-                $lat = $v->current_latitude ?? -6.2088000;
-                $lng = $v->current_longitude ?? 106.8456000;
+                // If coordinates not set, default to company depot (Gedangan, Sidoarjo)
+                $lat = $v->current_latitude ?? -7.3964000;
+                $lng = $v->current_longitude ?? 112.7050000;
 
                 return [
                     'id' => $v->id,
@@ -160,4 +159,3 @@ class AdminDashboardController extends Controller
         ]);
     }
 }
-

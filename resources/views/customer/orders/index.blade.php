@@ -32,6 +32,7 @@
                 <option value="Dikirim" {{ request('status') === 'Dikirim' ? 'selected' : '' }}>Dikirim (Dalam Perjalanan)</option>
                 <option value="Selesai" {{ request('status') === 'Selesai' ? 'selected' : '' }}>Selesai</option>
                 <option value="Pending Review" {{ request('status') === 'Pending Review' ? 'selected' : '' }}>Kendala / Pending Review</option>
+                <option value="Batal Terkendala" {{ request('status') === 'Batal Terkendala' ? 'selected' : '' }}>Batal Terkendala</option>
                 <option value="Dibatalkan" {{ request('status') === 'Dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
             </select>
         </div>
@@ -96,6 +97,8 @@
                                 <span class="badge badge-selesai px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> Selesai</span>
                             @elseif($order->status === 'Pending Review')
                                 <span class="badge badge-kendala px-3 py-2 rounded-pill"><i class="bi bi-exclamation-triangle-fill me-1"></i> Kendala</span>
+                            @elseif($order->status === 'Batal Terkendala')
+                                <span class="badge badge-kendala px-3 py-2 rounded-pill"><i class="bi bi-arrow-repeat me-1"></i> Batal Terkendala</span>
                             @else
                                 <span class="badge badge-dibatalkan px-3 py-2 rounded-pill"><i class="bi bi-x-circle-fill me-1"></i> {{ $order->status }}</span>
                             @endif
@@ -114,9 +117,9 @@
                                 <a href="{{ route('customer.orders.show', $order->id) }}" class="btn btn-outline-secondary" title="Detail">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                @if($order->status === 'Dikirim')
-                                    <a href="{{ route('customer.orders.tracking', $order->id) }}" class="btn btn-primary-blue" title="Live Tracking">
-                                        <i class="bi bi-geo-alt"></i>
+                                @if(in_array($order->status, ['Diproses', 'Dikirim']))
+                                    <a href="{{ route('customer.orders.tracking', $order->id) }}" class="btn btn-primary-blue" title="Live Maps Driver">
+                                        <i class="bi bi-geo-alt-fill"></i>
                                     </a>
                                 @endif
                                 <a href="{{ route('customer.orders.invoice', $order->id) }}" class="btn btn-outline-info" title="Invoice">

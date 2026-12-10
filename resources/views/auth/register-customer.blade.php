@@ -68,7 +68,7 @@
 
                         <div class="col-12">
                             <label for="address" class="form-label fw-semibold small text-dark">Alamat Lengkap Perusahaan / Lokasi Pengisian <span class="text-danger">*</span></label>
-                            <textarea id="address" class="form-control @error('address') is-invalid @enderror" name="address" rows="3" required placeholder="Jl. Raya Industri No. 88, Blok A, Jakarta">{{ old('address') }}</textarea>
+                            <textarea id="address" class="form-control @error('address') is-invalid @enderror" name="address" rows="3" required placeholder="Jl. HR. Moch. Mangundiprojo, Buduran, Sidoarjo / Surabaya">{{ old('address') }}</textarea>
                             @error('address')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror

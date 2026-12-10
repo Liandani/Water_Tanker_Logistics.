@@ -122,6 +122,11 @@
                     </a>
                 </li>
                 <li>
+                    <a href="{{ route('admin.profile.index') }}" class="nav-link {{ request()->routeIs('admin.profile.*') ? 'active' : '' }}">
+                        <i class="bi bi-person-vcard-fill"></i> Profil &amp; Pantau Admin
+                    </a>
+                </li>
+                <li>
                     <a href="{{ route('admin.activity-logs.index') }}" class="nav-link {{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}">
                         <i class="bi bi-clock-history"></i> Log Aktivitas
                     </a>
@@ -202,16 +207,26 @@
                     <!-- User Profile Dropdown -->
                     <div class="dropdown">
                         <a href="#" class="d-flex align-items-center text-dark text-decoration-none dropdown-toggle gap-2" data-bs-toggle="dropdown">
-                            <div class="bg-primary-blue text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 38px; height: 38px;">
-                                {{ substr(auth()->user()->name, 0, 1) }}
-                            </div>
+                            @if(auth()->user()->avatar)
+                                <img src="{{ asset('storage/' . auth()->user()->avatar) }}" alt="{{ auth()->user()->name }}" class="rounded-circle object-fit-cover border" style="width: 38px; height: 38px;">
+                            @else
+                                <div class="bg-primary-blue text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 38px; height: 38px;">
+                                    {{ substr(auth()->user()->name, 0, 1) }}
+                                </div>
+                            @endif
                             <div class="d-none d-sm-block text-start">
                                 <div class="fw-bold small" style="line-height: 1.2;">{{ auth()->user()->name }}</div>
-                                <small class="text-muted" style="font-size: 0.72rem;">Super Admin</small>
+                                <small class="text-muted" style="font-size: 0.72rem;">
+                                    {{ auth()->user()->position ?: 'Administrator' }}
+                                    @if(auth()->user()->branch_name)
+                                        &bull; {{ auth()->user()->branch_name }}
+                                    @endif
+                                </small>
                             </div>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                            <li><a class="dropdown-item" href="{{ route('admin.tariff.index') }}"><i class="bi bi-gear me-2"></i> Pengaturan Sistem</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.profile.index') }}"><i class="bi bi-person-vcard me-2"></i> Profil &amp; Pantau Admin</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.tariff.index') }}"><i class="bi bi-gear me-2"></i> Pengaturan Tarif &amp; Sistem</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form action="{{ route('logout') }}" method="POST">

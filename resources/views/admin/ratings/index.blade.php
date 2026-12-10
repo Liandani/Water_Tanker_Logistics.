@@ -50,7 +50,7 @@
 @if($driverEvaluations->isNotEmpty())
 <div class="card card-fresh p-4 mb-4">
     <h6 class="fw-bold text-dark-blue mb-3">
-        <i class="bi bi-award-fill text-warning me-1"></i> Rekap Evaluasi Kinerja Driver
+        <i class="bi bi-award-fill text-warning me-1"></i> Rekap Evaluasi Kinerja Driver (Penilaian Owner)
     </h6>
     <div class="row g-3">
         @foreach($driverEvaluations as $drv)
@@ -59,9 +59,18 @@
             @endphp
             <div class="col-md-4 col-sm-6">
                 <div class="p-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="fw-bold text-dark">{{ $drv->user?->name ?? 'Driver #' . $drv->id }}</div>
-                        <small class="text-muted">{{ $drv->reviews_count }} ulasan diterima</small>
+                    <div class="d-flex align-items-center gap-2">
+                        @if($drv->user?->avatar)
+                            <img src="{{ asset('storage/' . $drv->user->avatar) }}" alt="{{ $drv->user->name }}" class="rounded-circle object-fit-cover border" style="width: 40px; height: 40px;">
+                        @else
+                            <div class="rounded-circle bg-primary-blue text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px;">
+                                {{ substr($drv->user?->name ?? 'D', 0, 1) }}
+                            </div>
+                        @endif
+                        <div>
+                            <div class="fw-bold text-dark">{{ $drv->user?->name ?? 'Driver #' . $drv->id }}</div>
+                            <small class="text-muted">{{ $drv->reviews_count }} ulasan &bull; SIM: {{ $drv->license_number ?? '-' }}</small>
+                        </div>
                     </div>
                     <div class="text-end">
                         <span class="badge {{ $drvAvg >= 4.5 ? 'bg-success' : ($drvAvg >= 3.5 ? 'bg-warning text-dark' : 'bg-danger') }} fs-6 px-3 py-1">
@@ -117,10 +126,10 @@
                 <tr>
                     <th>Tanggal &amp; Order</th>
                     <th>Pelanggan</th>
-                    <th>Driver</th>
+                    <th>Driver yang Mengantar</th>
                     <th>Rating Driver</th>
                     <th>Survei Aplikasi</th>
-                    <th>Ulasan &amp; Evaluasi Admin</th>
+                    <th>Ulasan &amp; Evaluasi Owner/Admin</th>
                     <th class="text-end">Aksi</th>
                 </tr>
             </thead>
@@ -139,7 +148,25 @@
                             {{ $rev->order?->customer?->company_name ?? '-' }}
                         </td>
                         <td class="small fw-semibold text-dark">
-                            {{ $rev->driver?->user?->name ?? '-' }}
+                            <div class="d-flex align-items-center gap-2">
+                                @if($rev->driver?->user?->avatar)
+                                    <img src="{{ asset('storage/' . $rev->driver->user->avatar) }}" alt="{{ $rev->driver->user->name }}" class="rounded-circle object-fit-cover border" style="width: 32px; height: 32px;">
+                                @else
+                                    <div class="rounded-circle bg-primary-blue text-white d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.78rem;">
+                                        {{ substr($rev->driver?->user?->name ?? 'D', 0, 1) }}
+                                    </div>
+                                @endif
+                                <div>
+                                    <div class="fw-bold text-dark-blue">{{ $rev->driver?->user?->name ?? '-' }}</div>
+                                    <small class="text-muted d-block">
+                                        @if($rev->order?->activeAssignment?->vehicle)
+                                            Armada: {{ $rev->order->activeAssignment->vehicle->plate_number }}
+                                        @elseif($rev->driver?->license_number)
+                                            SIM: {{ $rev->driver->license_number }}
+                                        @endif
+                                    </small>
+                                </div>
+                            </div>
                         </td>
                         <td class="text-nowrap">
                             <div class="text-warning">
@@ -162,7 +189,7 @@
                             <div class="text-dark fst-italic">"{{ $rev->review ?: 'Tidak ada catatan teks.' }}"</div>
                             @if($rev->admin_notes)
                                 <div class="mt-1 p-2 rounded bg-light border-start border-3 border-primary text-dark">
-                                    <strong>Evaluasi Admin:</strong> {{ $rev->admin_notes }}
+                                    <strong>Evaluasi Owner/Admin:</strong> {{ $rev->admin_notes }}
                                 </div>
                             @endif
                             @if($rev->is_featured)

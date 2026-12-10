@@ -31,9 +31,13 @@
     <div class="col-md-4">
         <div class="card card-fresh p-4 h-100">
             <div class="text-center mb-3">
-                <div class="rounded-circle bg-primary-blue text-white d-inline-flex align-items-center justify-content-center fw-bold fs-2 shadow-sm mb-2" style="width: 64px; height: 64px;">
-                    {{ substr($driver->user->name, 0, 1) }}
-                </div>
+                @if($driver->user->avatar)
+                    <img src="{{ asset('storage/' . $driver->user->avatar) }}" alt="{{ $driver->user->name }}" class="rounded-circle object-fit-cover border shadow-sm mb-2" style="width: 72px; height: 72px;">
+                @else
+                    <div class="rounded-circle bg-primary-blue text-white d-inline-flex align-items-center justify-content-center fw-bold fs-2 shadow-sm mb-2" style="width: 64px; height: 64px;">
+                        {{ substr($driver->user->name, 0, 1) }}
+                    </div>
+                @endif
                 <h5 class="fw-bold text-dark mb-0">{{ $driver->user->name }}</h5>
                 <small class="text-muted">{{ $driver->user->email }}</small>
             </div>

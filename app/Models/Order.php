@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class Order extends Model
 {
@@ -29,7 +30,7 @@ class Order extends Model
         'water_price',
         'delivery_price',
         'total_price',
-        'status', // Pending, Diproses, Dikirim, Selesai, Dibatalkan, Pending Review
+        'status', // Pending, Diproses, Dikirim, Selesai, Dibatalkan, Batal Terkendala, Pending Review
         'payment_status', // Unpaid, Down Payment, Paid
         'pending_reason',
         'rejection_reason',
@@ -75,6 +76,7 @@ class Order extends Model
             ];
         } else {
             $trips = (int) ceil($volume / 20000);
+
             return [
                 'category' => "XXL / Beberapa Trip ({$trips} Trip)",
                 'trips' => $trips,
@@ -93,7 +95,54 @@ class Order extends Model
             sin($dLon / 2) * sin($dLon / 2);
         $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
         $distance = $earthRadius * $c;
+
         return round($distance, 2);
+    }
+
+    /**
+     * Calculate full pricing breakdown including active tariff schemes.
+     *
+     * @param  Collection<int, TariffScheme>|null  $activeSchemes
+     * @return array{
+     *     water_price: float,
+     *     delivery_price: float,
+     *     scheme_adjustment: float,
+     *     total_price: float,
+     *     applied_schemes: array<int, array{id: int, name: string, type: string, formatted_rate: string, adjustment: float}>
+     * }
+     */
+    public static function calculatePricing(int $volume, float $distance, TariffSetting $tariff, ?Collection $activeSchemes = null): array
+    {
+        $fleetInfo = self::determineFleetCategory($volume);
+        $waterPrice = round($volume * (float) $tariff->water_price_per_liter, 2);
+        $deliveryPrice = round(((float) $tariff->base_fee) + ($distance * (float) $tariff->delivery_price_per_km * $fleetInfo['trips']), 2);
+        $baseSubtotal = $waterPrice + $deliveryPrice;
+
+        $schemes = $activeSchemes ?? TariffScheme::where('is_active', true)->orderBy('id')->get();
+        $schemeAdjustment = 0.0;
+        $appliedSchemes = [];
+
+        foreach ($schemes as $scheme) {
+            $adj = $scheme->calculateAdjustment($volume, $distance, $baseSubtotal);
+            $schemeAdjustment += $adj;
+            $appliedSchemes[] = [
+                'id' => $scheme->id,
+                'name' => $scheme->name,
+                'type' => $scheme->type,
+                'formatted_rate' => $scheme->formattedRate(),
+                'adjustment' => $adj,
+            ];
+        }
+
+        $totalPrice = max(0, round($baseSubtotal + $schemeAdjustment, 2));
+
+        return [
+            'water_price' => $waterPrice,
+            'delivery_price' => $deliveryPrice,
+            'scheme_adjustment' => round($schemeAdjustment, 2),
+            'total_price' => $totalPrice,
+            'applied_schemes' => $appliedSchemes,
+        ];
     }
 
     public function customer()
@@ -133,9 +182,19 @@ class Order extends Model
         return $this->hasOne(FinancialTransaction::class);
     }
 
+    public function income()
+    {
+        return $this->hasOne(Income::class);
+    }
+
     public function rating()
     {
         return $this->hasOne(Rating::class);
+    }
+
+    public function review()
+    {
+        return $this->hasOne(Review::class);
     }
 
     public function isPending(): bool
@@ -167,5 +226,9 @@ class Order extends Model
     {
         return $this->status === 'Pending Review';
     }
-}
 
+    public function isConstrainedCancelled(): bool
+    {
+        return $this->status === 'Batal Terkendala';
+    }
+}

@@ -245,6 +245,8 @@
                                 <span class="badge badge-selesai px-2 py-1">Selesai</span>
                             @elseif($order->status === 'Pending Review')
                                 <span class="badge badge-kendala px-2 py-1">Kendala</span>
+                            @elseif($order->status === 'Batal Terkendala')
+                                <span class="badge badge-kendala px-2 py-1">Batal Terkendala</span>
                             @else
                                 <span class="badge badge-dibatalkan px-2 py-1">{{ $order->status }}</span>
                             @endif

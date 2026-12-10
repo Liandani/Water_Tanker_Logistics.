@@ -59,8 +59,8 @@
                         </div>
 
                         <div class="col-12">
-                            <label for="license_number" class="form-label fw-semibold small text-dark">Nomor SIM (SIM B1 / B2 Umum) (Opsional)</label>
-                            <input id="license_number" type="text" class="form-control @error('license_number') is-invalid @enderror" name="license_number" value="{{ old('license_number') }}" placeholder="Contoh: SIM-B2-12345678">
+                            <label for="license_number" class="form-label fw-semibold small text-dark">Nomor SIM (SIM B1 / B2 Umum) <span class="text-danger">*</span></label>
+                            <input id="license_number" type="text" class="form-control @error('license_number') is-invalid @enderror" name="license_number" value="{{ old('license_number') }}" required placeholder="Contoh: SIM-B2-12345678">
                             @error('license_number')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
