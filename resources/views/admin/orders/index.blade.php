@@ -27,6 +27,7 @@
                 <option value="Dikirim" {{ request('status') === 'Dikirim' ? 'selected' : '' }}>Dikirim (Dalam Perjalanan)</option>
                 <option value="Selesai" {{ request('status') === 'Selesai' ? 'selected' : '' }}>Selesai</option>
                 <option value="Pending Review" {{ request('status') === 'Pending Review' ? 'selected' : '' }}>Pending Review (Kendala)</option>
+                <option value="Batal Terkendala" {{ request('status') === 'Batal Terkendala' ? 'selected' : '' }}>Batal Terkendala (Bisa Ganti Driver)</option>
                 <option value="Dibatalkan" {{ request('status') === 'Dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
             </select>
         </div>
@@ -95,6 +96,8 @@
                                 <span class="badge badge-selesai px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> Selesai</span>
                             @elseif($order->status === 'Pending Review')
                                 <span class="badge badge-kendala px-3 py-2 rounded-pill"><i class="bi bi-exclamation-triangle-fill me-1"></i> Kendala</span>
+                            @elseif($order->status === 'Batal Terkendala')
+                                <span class="badge badge-kendala px-3 py-2 rounded-pill"><i class="bi bi-arrow-repeat me-1"></i> Batal Terkendala</span>
                             @else
                                 <span class="badge badge-dibatalkan px-3 py-2 rounded-pill"><i class="bi bi-x-circle-fill me-1"></i> {{ $order->status }}</span>
                             @endif

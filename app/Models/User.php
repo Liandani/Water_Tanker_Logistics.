@@ -18,6 +18,13 @@ class User extends Authenticatable
         'phone',
         'status',
         'avatar',
+        'branch_name',
+        'position',
+        'employee_code',
+        'address',
+        'is_online',
+        'last_login_at',
+        'last_seen_at',
     ];
 
     protected $hidden = [
@@ -30,6 +37,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_online' => 'boolean',
+            'last_login_at' => 'datetime',
+            'last_seen_at' => 'datetime',
         ];
     }
 

@@ -10,12 +10,12 @@
         </a>
         <div class="d-flex align-items-center gap-2 mt-1">
             <h3 class="fw-bold text-dark-blue mb-0">Pesanan #{{ $order->order_number }}</h3>
-            <span class="badge {{ $order->status === 'Selesai' ? 'badge-selesai' : ($order->status === 'Dikirim' ? 'badge-dikirim' : ($order->status === 'Diproses' ? 'badge-diproses' : ($order->status === 'Pending Review' ? 'badge-kendala' : ($order->status === 'Pending' ? 'badge-pending' : 'badge-dibatalkan')))) }} px-3 py-2 fs-6 rounded-pill">
+            <span class="badge {{ $order->status === 'Selesai' ? 'badge-selesai' : ($order->status === 'Dikirim' ? 'badge-dikirim' : ($order->status === 'Diproses' ? 'badge-diproses' : (in_array($order->status, ['Pending Review', 'Batal Terkendala']) ? 'badge-kendala' : ($order->status === 'Pending' ? 'badge-pending' : 'badge-dibatalkan')))) }} px-3 py-2 fs-6 rounded-pill">
                 {{ $order->status }}
             </span>
         </div>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         @if($order->status === 'Pending')
             <button type="button" class="btn btn-success fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#approveModal">
                 <i class="bi bi-check-circle-fill me-1"></i> Approve & Tugaskan Armada
@@ -23,12 +23,22 @@
             <button type="button" class="btn btn-outline-warning fw-bold" data-bs-toggle="modal" data-bs-target="#pendingModal">
                 <i class="bi bi-pause-circle me-1"></i> Tunda (Pending)
             </button>
+            <button type="button" class="btn btn-outline-warning text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#constrainedCancelModal">
+                <i class="bi bi-exclamation-triangle me-1"></i> Batal Terkendala
+            </button>
             <button type="button" class="btn btn-outline-danger fw-bold" data-bs-toggle="modal" data-bs-target="#rejectModal">
                 <i class="bi bi-x-circle me-1"></i> Tolak (Reject)
             </button>
-        @elseif($order->status === 'Pending Review')
+        @elseif(in_array($order->status, ['Pending Review', 'Batal Terkendala']))
             <button type="button" class="btn btn-warning fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#reassignModal">
-                <i class="bi bi-arrow-repeat me-1"></i> Tugaskan Ulang Driver & Armada
+                <i class="bi bi-arrow-repeat me-1"></i> Ganti Driver &amp; Tugaskan Ulang Armada
+            </button>
+        @elseif(in_array($order->status, ['Diproses', 'Dikirim']))
+            <button type="button" class="btn btn-outline-primary-blue fw-bold" data-bs-toggle="modal" data-bs-target="#reassignModal">
+                <i class="bi bi-person-gear me-1"></i> Ganti Driver / Armada
+            </button>
+            <button type="button" class="btn btn-outline-warning text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#constrainedCancelModal">
+                <i class="bi bi-exclamation-triangle me-1"></i> Set Batal Terkendala
             </button>
         @endif
 
@@ -57,6 +67,16 @@
         <div>
             <strong>Alasan Penolakan Pesanan:</strong>
             <p class="mb-0 small text-dark mt-1">{{ $order->rejection_reason }}</p>
+        </div>
+    </div>
+@endif
+
+@if($order->cancellation_reason)
+    <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center mb-4" style="background-color: #FEF3C7; border-left: 4px solid #D97706 !important;">
+        <i class="bi bi-arrow-repeat fs-4 me-3 text-warning"></i>
+        <div>
+            <strong>Catatan Status Batal Terkendala (Perlu / Menunggu Penggantian Driver):</strong>
+            <p class="mb-0 small text-dark mt-1">{{ $order->cancellation_reason }}</p>
         </div>
     </div>
 @endif
@@ -252,7 +272,9 @@
                             <select name="driver_id" class="form-select" required>
                                 <option value="" selected disabled>Pilih Driver Tersedia...</option>
                                 @foreach($availableDrivers as $d)
-                                    <option value="{{ $d->id }}">{{ $d->user->name }} (SIM: {{ $d->license_number ?? 'B2' }}) - Rating {{ $d->averageRating() }}⭐</option>
+                                    <option value="{{ $d->id }}" {{ stripos($d->user->name ?? '', 'Budi Santoso') !== false ? 'selected' : '' }}>
+                                        {{ $d->user->name }} (SIM: {{ $d->license_number ?? '-' }}) - {{ $d->active_jobs_count > 0 ? $d->active_jobs_count . ' Tugas Berjalan' : 'Standby' }} - ⭐{{ $d->averageRating() }}
+                                    </option>
                                 @endforeach
                             </select>
                             @if($availableDrivers->isEmpty())
@@ -296,13 +318,13 @@
                 @csrf
                 <div class="modal-header bg-light">
                     <h5 class="modal-title fw-bold text-warning">
-                        <i class="bi bi-arrow-repeat me-1"></i> Penugasan Ulang Armada Pengganti
+                        <i class="bi bi-arrow-repeat me-1"></i> Ganti Driver / Penugasan Ulang Armada
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="alert alert-warning small mb-3">
-                        Pilih driver dan armada baru pengganti. Dokumen Surat Izin Jalan akan direvisi otomatis.
+                        Pilih driver pengganti dan armada yang bertugas. Dokumen Surat Izin Jalan akan direvisi otomatis dan status order menjadi <strong>Diproses</strong>.
                     </div>
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -310,16 +332,18 @@
                             <select name="driver_id" class="form-select" required>
                                 <option value="" selected disabled>Pilih Driver Tersedia...</option>
                                 @foreach($availableDrivers as $d)
-                                    <option value="{{ $d->id }}">{{ $d->user->name }} (SIM: {{ $d->license_number ?? 'B2' }})</option>
+                                    <option value="{{ $d->id }}">{{ $d->user->name }} (SIM: {{ $d->license_number ?? '-' }}) - {{ $d->active_jobs_count > 0 ? $d->active_jobs_count . ' Tugas' : 'Standby' }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Pilih Armada Pengganti (Ready) <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">Pilih Armada <span class="text-danger">*</span></label>
                             <select name="vehicle_id" class="form-select" required>
-                                <option value="" selected disabled>Pilih Truk Tangki Ready...</option>
-                                @foreach($availableVehicles as $v)
-                                    <option value="{{ $v->id }}">{{ $v->plate_number }} - {{ $v->vehicle_type }} ({{ number_format($v->capacity, 0, ',', '.') }} L)</option>
+                                <option value="" selected disabled>Pilih Truk Tangki...</option>
+                                @foreach($reassignVehicles as $v)
+                                    <option value="{{ $v->id }}" {{ $order->activeAssignment?->vehicle_id === $v->id ? 'selected' : '' }}>
+                                        {{ $v->plate_number }} - {{ $v->vehicle_type }} ({{ number_format($v->capacity, 0, ',', '.') }} L){{ $order->activeAssignment?->vehicle_id === $v->id ? ' [Armada Saat Ini]' : '' }}
+                                    </option>
                                 @endforeach
                             </select>
                         </div>
@@ -354,6 +378,34 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-sm btn-warning fw-bold">Konfirmasi Tunda Pesanan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Batal Terkendala (Bisa Ganti Driver) -->
+<div class="modal fade" id="constrainedCancelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="{{ route('admin.orders.constrainedCancel', $order->id) }}" method="POST">
+                @csrf
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold text-warning">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Ubah Status: Batal Terkendala
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-2">
+                        Gunakan status <strong>Batal Terkendala</strong> apabila pengiriman terkendala dan membutuhkan <strong>penggantian driver / armada</strong> tanpa menghapus pesanan.
+                    </p>
+                    <label class="form-label small fw-bold text-dark">Alasan Kendala <span class="text-danger">*</span></label>
+                    <textarea name="reason" class="form-control" rows="3" required placeholder="Contoh: Driver sebelumnya berhalangan mendadak / truk mengalami kendala teknis, perlu ganti driver."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-sm btn-warning fw-bold">Konfirmasi Batal Terkendala</button>
                 </div>
             </form>
         </div>

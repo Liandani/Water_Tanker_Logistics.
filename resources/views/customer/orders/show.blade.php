@@ -20,15 +20,17 @@
                 <span class="badge badge-selesai px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> Selesai</span>
             @elseif($order->status === 'Pending Review')
                 <span class="badge badge-kendala px-3 py-2 rounded-pill"><i class="bi bi-exclamation-triangle-fill me-1"></i> Kendala di Lapangan</span>
+            @elseif($order->status === 'Batal Terkendala')
+                <span class="badge badge-kendala px-3 py-2 rounded-pill"><i class="bi bi-arrow-repeat me-1"></i> Batal Terkendala</span>
             @else
                 <span class="badge badge-dibatalkan px-3 py-2 rounded-pill"><i class="bi bi-x-circle-fill me-1"></i> {{ $order->status }}</span>
             @endif
         </div>
     </div>
-    <div class="d-flex gap-2">
-        @if($order->status === 'Dikirim')
-            <a href="{{ route('customer.orders.tracking', $order->id) }}" class="btn btn-primary-blue shadow-sm">
-                <i class="bi bi-geo-alt-fill me-1"></i> Live Tracking Maps
+    <div class="d-flex flex-wrap gap-2">
+        @if(in_array($order->status, ['Diproses', 'Dikirim']))
+            <a href="{{ route('customer.orders.tracking', $order->id) }}" class="btn btn-primary-blue shadow-sm fw-bold">
+                <i class="bi bi-geo-alt-fill me-1"></i> Live Maps Driver (Gojek/Grab View)
             </a>
         @endif
         <a href="{{ route('customer.orders.invoice', $order->id) }}" class="btn btn-outline-primary-blue">
@@ -37,7 +39,7 @@
     </div>
 </div>
 
-<!-- Reason Alerts if Pending, Pending Review or Rejected -->
+<!-- Reason Alerts if Pending, Pending Review, Batal Terkendala or Rejected -->
 @if($order->pending_reason)
     <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center mb-4" style="background-color: #FEF9EE; border-left: 4px solid #F5B942 !important;">
         <i class="bi bi-exclamation-circle-fill fs-4 me-3 text-warning"></i>
@@ -58,8 +60,18 @@
     </div>
 @endif
 
+@if($order->cancellation_reason && $order->status === 'Batal Terkendala')
+    <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center mb-4" style="background-color: #FEF3C7; border-left: 4px solid #D97706 !important;">
+        <i class="bi bi-arrow-repeat fs-4 me-3 text-warning"></i>
+        <div>
+            <strong>Status Batal Terkendala (Pergantian Driver):</strong>
+            <p class="mb-0 small text-dark mt-1">{{ $order->cancellation_reason }}</p>
+        </div>
+    </div>
+@endif
+
 <div class="row g-4">
-    <!-- Left Column: Details -->
+    <!-- Left Column: Details & Embedded Live Map -->
     <div class="col-lg-8">
         <!-- Progress Steps -->
         <div class="card card-fresh p-4 mb-4">
@@ -89,6 +101,34 @@
                     </div>
                 @endforeach
             </div>
+        </div>
+
+        <!-- Embedded Live Maps Preview -->
+        <div class="card card-fresh p-3 mb-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-2 px-1">
+                <div>
+                    <h6 class="fw-bold text-dark-blue mb-0">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i> Peta Pemantauan Live Driver
+                    </h6>
+                    <small class="text-muted" id="inlineMapStatus">
+                        @if($order->status === 'Dikirim')
+                            Driver sedang menuju lokasi Anda — klik "Live Maps Layar Penuh" untuk pantau ETA
+                        @elseif($order->status === 'Diproses')
+                            Armada telah ditugaskan &amp; bersiap dari Depo
+                        @elseif($order->status === 'Selesai')
+                            Pengiriman telah selesai di titik tujuan
+                        @else
+                            Titik tujuan pengiriman Anda (tracking aktif setelah armada ditugaskan)
+                        @endif
+                    </small>
+                </div>
+                @if(in_array($order->status, ['Diproses', 'Dikirim']))
+                    <a href="{{ route('customer.orders.tracking', $order->id) }}" class="btn btn-sm btn-primary-blue fw-bold text-nowrap">
+                        <i class="bi bi-arrows-fullscreen me-1"></i> Live Maps Layar Penuh
+                    </a>
+                @endif
+            </div>
+            <div id="inlineTrackingMap" class="map-fresh" style="height: 270px;"></div>
         </div>
 
         <!-- Order Information Details -->
@@ -150,43 +190,95 @@
             </div>
         @endif
 
-        <!-- Driver Rating Section -->
+        <!-- Driver Rating & App Survey Section -->
         @if($order->status === 'Selesai')
+            @php
+                $deliveringDriverName = $order->activeAssignment?->driver?->user?->name ?? 'Driver';
+                $deliveringPlate = $order->activeAssignment?->vehicle?->plate_number ?? '-';
+            @endphp
             <div class="card card-fresh p-4 mb-4">
-                <h5 class="fw-bold text-dark-blue mb-3 pb-2 border-bottom">
-                    <i class="bi bi-star-fill text-warning me-2"></i> Penilaian & Ulasan Layanan Driver
+                <h5 class="fw-bold text-dark-blue mb-2 pb-2 border-bottom">
+                    <i class="bi bi-star-fill text-warning me-2"></i> Penilaian Driver &amp; Survei Layanan
                 </h5>
 
-                @if($order->rating)
+                <div class="p-2 rounded bg-light-blue border mb-3 small d-flex align-items-center justify-content-between">
+                    <span>
+                        <i class="bi bi-person-badge-fill text-primary-blue me-1"></i>
+                        Driver yang Mengantar: <strong class="text-dark-blue">{{ $deliveringDriverName }}</strong>
+                    </span>
+                    <span class="badge bg-white text-dark border">Armada: {{ $deliveringPlate }}</span>
+                </div>
+
+                @if($order->rating || $order->review)
+                    @php
+                        $stars = $order->review?->driver_rating ?? $order->rating?->rating ?? 5;
+                        $reviewText = $order->review?->review ?? $order->rating?->review;
+                    @endphp
                     <div class="p-3 rounded-3 bg-light">
                         <div class="d-flex align-items-center gap-2 mb-2">
                             <div class="text-warning fs-5">
                                 @for($i = 1; $i <= 5; $i++)
-                                    <i class="bi bi-star{{ $i <= $order->rating->rating ? '-fill' : '' }}"></i>
+                                    <i class="bi bi-star{{ $i <= $stars ? '-fill' : '' }}"></i>
                                 @endfor
                             </div>
-                            <span class="fw-bold text-dark">{{ $order->rating->rating }} / 5 Bintang</span>
-                            <small class="text-muted ms-auto">{{ $order->rating->created_at->format('d/m/Y') }}</small>
+                            <span class="fw-bold text-dark">{{ $stars }} / 5 Bintang untuk {{ $deliveringDriverName }}</span>
+                            <small class="text-muted ms-auto">{{ ($order->review?->created_at ?? $order->rating?->created_at)?->format('d/m/Y') }}</small>
                         </div>
-                        <p class="text-secondary mb-0 fst-italic">"{{ $order->rating->review }}"</p>
+                        <p class="text-secondary mb-0 fst-italic">"{{ $reviewText ?: 'Tidak ada komentar tambahan.' }}"</p>
                     </div>
                 @else
-                    <p class="small text-muted mb-3">Pesanan Anda telah selesai. Mohon luangkan waktu sejenak untuk memberikan ulasan atas keramahan, ketepatan waktu, dan kualitas pelayanan driver armada kami.</p>
+                    <p class="small text-muted mb-3">Pesanan Anda telah selesai diantar oleh <strong>{{ $deliveringDriverName }}</strong>. Berikan penilaian untuk evaluasi kinerja driver dan kualitas aplikasi kami.</p>
                     <form action="{{ route('customer.orders.rate', $order->id) }}" method="POST">
                         @csrf
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small text-dark">Rating Bintang (1 - 5) <span class="text-danger">*</span></label>
-                            <select name="rating" class="form-select w-auto" required>
-                                <option value="5" selected>⭐⭐⭐⭐⭐ (5 - Luar Biasa & Sangat Puas)</option>
-                                <option value="4">⭐⭐⭐⭐ (4 - Bagus & Cepat)</option>
-                                <option value="3">⭐⭐⭐ (3 - Cukup Baik)</option>
-                                <option value="2">⭐⭐ (2 - Kurang Puas)</option>
-                                <option value="1">⭐ (1 - Buruk / Kecewa)</option>
-                            </select>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-dark">Rating Driver ({{ $deliveringDriverName }}) <span class="text-danger">*</span></label>
+                                <select name="rating" class="form-select" required>
+                                    <option value="5" selected>⭐⭐⭐⭐⭐ (5 - Luar Biasa &amp; Ramah)</option>
+                                    <option value="4">⭐⭐⭐⭐ (4 - Bagus &amp; Tepat Waktu)</option>
+                                    <option value="3">⭐⭐⭐ (3 - Cukup Baik)</option>
+                                    <option value="2">⭐⭐ (2 - Kurang Puas)</option>
+                                    <option value="1">⭐ (1 - Buruk)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-dark">Kepuasan Aplikasi (1–5)</label>
+                                <select name="app_satisfaction" class="form-select">
+                                    <option value="5" selected>5 - Sangat Puas</option>
+                                    <option value="4">4 - Puas</option>
+                                    <option value="3">3 - Cukup</option>
+                                    <option value="2">2 - Kurang</option>
+                                    <option value="1">1 - Sangat Kurang</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-dark">Kemudahan Penggunaan Aplikasi</label>
+                                <select name="ease_of_use" class="form-select">
+                                    <option value="Sangat Mudah" selected>Sangat Mudah</option>
+                                    <option value="Mudah">Mudah</option>
+                                    <option value="Cukup">Cukup</option>
+                                    <option value="Kurang">Kurang</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-dark">Kecepatan Pengiriman</label>
+                                <select name="service_speed" class="form-select">
+                                    <option value="Sangat Cepat" selected>Sangat Cepat</option>
+                                    <option value="Cepat">Cepat</option>
+                                    <option value="Cukup">Cukup</option>
+                                    <option value="Lambat">Lambat</option>
+                                </select>
+                            </div>
                         </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" name="recommend_app" id="recommendApp" value="1" checked>
+                            <label class="form-check-label small fw-semibold" for="recommendApp">Saya merekomendasikan layanan Tirta Mandiri kepada mitra lain</label>
+                        </div>
+
                         <div class="mb-3">
-                            <label for="review" class="form-label fw-semibold small text-dark">Ulasan & Kritik / Saran</label>
-                            <textarea name="review" id="review" class="form-control" rows="3" placeholder="Tuliskan ulasan Anda mengenai kecepatan pengiriman, kondisi air, atau keramahan driver..."></textarea>
+                            <label for="review" class="form-label fw-semibold small text-dark">Ulasan &amp; Kritik / Saran</label>
+                            <textarea name="review" id="review" class="form-control" rows="3" placeholder="Tuliskan ulasan Anda mengenai driver {{ $deliveringDriverName }}, ketepatan pengiriman, dan kualitas air..."></textarea>
                         </div>
                         <button type="submit" class="btn btn-warning fw-bold px-4">
                             <i class="bi bi-send-fill me-1"></i> Kirimkan Penilaian
@@ -201,7 +293,7 @@
     <div class="col-lg-4">
         <!-- Assigned Fleet Card -->
         <div class="card card-fresh p-4 mb-4">
-            <h6 class="fw-bold text-dark-blue mb-3 pb-2 border-bottom">Armada & Driver Ditugaskan</h6>
+            <h6 class="fw-bold text-dark-blue mb-3 pb-2 border-bottom">Armada &amp; Driver Ditugaskan</h6>
             @if($order->activeAssignment && $order->activeAssignment->driver)
                 @php
                     $assign = $order->activeAssignment;
@@ -209,12 +301,16 @@
                     $vehicle = $assign->vehicle;
                 @endphp
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="rounded-circle bg-primary-blue text-white d-flex align-items-center justify-content-center fw-bold fs-4" style="width: 52px; height: 52px;">
-                        {{ substr($driverUser->name, 0, 1) }}
-                    </div>
+                    @if($driverUser->avatar)
+                        <img src="{{ asset('storage/' . $driverUser->avatar) }}" alt="{{ $driverUser->name }}" class="rounded-circle object-fit-cover border shadow-sm" style="width: 52px; height: 52px;">
+                    @else
+                        <div class="rounded-circle bg-primary-blue text-white d-flex align-items-center justify-content-center fw-bold fs-4" style="width: 52px; height: 52px;">
+                            {{ substr($driverUser->name, 0, 1) }}
+                        </div>
+                    @endif
                     <div>
                         <h6 class="fw-bold mb-0 text-dark">{{ $driverUser->name }}</h6>
-                        <small class="text-muted d-block">Driver Resmi Armada Tangki</small>
+                        <small class="text-muted d-block">Driver Resmi Armada Tangki &bull; ⭐ {{ $assign->driver->averageRating() }}</small>
                         <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $driverUser->phone) }}" target="_blank" class="btn btn-sm btn-outline-success mt-1 py-0 px-2 fw-semibold" style="font-size: 0.75rem;">
                             <i class="bi bi-whatsapp"></i> Hubungi Driver
                         </a>
@@ -236,9 +332,9 @@
                     </div>
                 </div>
 
-                @if($order->status === 'Dikirim')
+                @if(in_array($order->status, ['Diproses', 'Dikirim']))
                     <a href="{{ route('customer.orders.tracking', $order->id) }}" class="btn btn-primary-blue w-100 fw-bold py-2 shadow-sm">
-                        <i class="bi bi-geo-alt-fill me-1"></i> Buka Live Tracking Peta
+                        <i class="bi bi-geo-alt-fill me-1"></i> Buka Live Maps Driver
                     </a>
                 @endif
             @else
@@ -283,3 +379,75 @@
 </div>
 @endsection
 
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const destLat = {{ (float) $order->latitude }};
+        const destLng = {{ (float) $order->longitude }};
+        const depotLat = {{ (float) $tariff->depot_latitude }};
+        const depotLng = {{ (float) $tariff->depot_longitude }};
+        const trackingApiUrl = "{{ route('customer.orders.tracking.api', $order->id) }}";
+        const isTrackable = {{ in_array($order->status, ['Diproses', 'Dikirim']) ? 'true' : 'false' }};
+
+        const map = L.map('inlineTrackingMap').setView([destLat, destLng], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        const destIcon = L.divIcon({
+            className: 'inline-dest-pin',
+            html: '<div style="background:#E85D75;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);"><i class="bi bi-geo-alt-fill"></i></div>',
+            iconSize: [30, 30],
+            iconAnchor: [15, 30]
+        });
+        L.marker([destLat, destLng], { icon: destIcon }).addTo(map).bindPopup('<strong>Tujuan Anda</strong>');
+
+        const depotIcon = L.divIcon({
+            className: 'inline-depot-pin',
+            html: '<div style="background:#0B3D62;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;"><i class="bi bi-building" style="font-size:12px;"></i></div>',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+        });
+        L.marker([depotLat, depotLng], { icon: depotIcon }).addTo(map).bindPopup('<strong>Depo Tirta Mandiri</strong>');
+
+        const driverIcon = L.divIcon({
+            className: 'inline-driver-pin',
+            html: '<div style="background:#1687D9;color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 4px 12px rgba(22,135,217,.5);"><i class="bi bi-truck"></i></div>',
+            iconSize: [34, 34],
+            iconAnchor: [17, 17]
+        });
+
+        let driverMarker = null;
+        let lineLayer = null;
+
+        function refreshInlineMap() {
+            if (!isTrackable) {
+                map.fitBounds([[depotLat, depotLng], [destLat, destLng]], { padding: [35, 35] });
+                return;
+            }
+            fetch(trackingApiUrl)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.live_tracking_active) return;
+                    const pos = [data.driver_latitude, data.driver_longitude];
+                    if (driverMarker) {
+                        driverMarker.setLatLng(pos);
+                    } else {
+                        driverMarker = L.marker(pos, { icon: driverIcon }).addTo(map);
+                    }
+                    driverMarker.bindPopup(`<strong>${data.driver_name}</strong> (${data.plate_number})<br>Sisa jarak: ${data.remaining_distance_km} km (&plusmn; ${data.eta_minutes} menit)`);
+                    if (lineLayer) map.removeLayer(lineLayer);
+                    lineLayer = L.polyline([pos, [destLat, destLng]], { color: '#1687D9', weight: 4, dashArray: '6, 6' }).addTo(map);
+                    map.fitBounds([pos, [destLat, destLng]], { padding: [35, 35] });
+                    document.getElementById('inlineMapStatus').innerText = `${data.status_label} • Sisa ${data.remaining_distance_km} km (± ${data.eta_minutes} menit)`;
+                })
+                .catch(function () {});
+        }
+
+        refreshInlineMap();
+        if (isTrackable) {
+            setInterval(refreshInlineMap, 10000);
+        }
+    });
+</script>
+@endpush

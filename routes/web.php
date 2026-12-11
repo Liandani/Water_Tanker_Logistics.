@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminProfileController;
 use App\Http\Controllers\Admin\CustomerManagementController;
 use App\Http\Controllers\Admin\DriverManagementController;
 use App\Http\Controllers\Admin\FinancialController;
@@ -110,6 +111,7 @@ Route::middleware(['auth', 'role:driver'])->prefix('driver')->name('driver.')->g
     Route::get('/jobs/{assignment}/navigation', [DriverJobController::class, 'navigation'])->name('jobs.navigation');
     Route::post('/jobs/{assignment}/gps-update', [DriverJobController::class, 'updateGpsLocation'])->name('jobs.gps');
     Route::post('/jobs/{assignment}/complete', [DriverJobController::class, 'complete'])->name('jobs.complete');
+    Route::get('/jobs/{assignment}/completed', [DriverJobController::class, 'completed'])->name('jobs.completed');
     Route::post('/jobs/{assignment}/report-issue', [DriverJobController::class, 'reportIssue'])->name('jobs.reportIssue');
 });
 
@@ -138,6 +140,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/orders/{order}', [OrderManagementController::class, 'show'])->name('orders.show');
     Route::post('/orders/{order}/approve', [OrderManagementController::class, 'approve'])->name('orders.approve');
     Route::post('/orders/{order}/pending', [OrderManagementController::class, 'pending'])->name('orders.pending');
+    Route::post('/orders/{order}/batal-terkendala', [OrderManagementController::class, 'markConstrainedCancel'])->name('orders.constrainedCancel');
     Route::post('/orders/{order}/reject', [OrderManagementController::class, 'reject'])->name('orders.reject');
     Route::post('/orders/{order}/reassign', [OrderManagementController::class, 'reassign'])->name('orders.reassign');
 
@@ -155,13 +158,25 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/financial/export-pdf', [FinancialController::class, 'exportPdf'])->name('financial.exportPdf');
     Route::get('/financial/export-excel', [FinancialController::class, 'exportExcel'])->name('financial.exportExcel');
 
-    // Tariff Settings
+    // Tariff Settings & Schemes
     Route::get('/tariff', [TariffController::class, 'index'])->name('tariff.index');
     Route::put('/tariff', [TariffController::class, 'update'])->name('tariff.update');
+    Route::post('/tariff/schemes', [TariffController::class, 'storeScheme'])->name('tariff.schemes.store');
+    Route::put('/tariff/schemes/{scheme}', [TariffController::class, 'updateScheme'])->name('tariff.schemes.update');
+    Route::post('/tariff/schemes/{scheme}/toggle', [TariffController::class, 'toggleScheme'])->name('tariff.schemes.toggle');
+    Route::post('/tariff/schemes/bulk-status', [TariffController::class, 'bulkStatus'])->name('tariff.schemes.bulkStatus');
+    Route::delete('/tariff/schemes/{scheme}', [TariffController::class, 'destroyScheme'])->name('tariff.schemes.destroy');
 
     // Ratings & Reviews
     Route::get('/ratings', [RatingController::class, 'index'])->name('ratings.index');
+    Route::post('/ratings/{review}/evaluate', [RatingController::class, 'evaluate'])->name('ratings.evaluate');
 
     // Activity Audit Logs
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+
+    // Admin Profile & Multi-Admin Monitoring
+    Route::get('/profile', [AdminProfileController::class, 'index'])->name('profile.index');
+    Route::post('/profile', [AdminProfileController::class, 'updateSelf'])->name('profile.update');
+    Route::post('/profile/admins', [AdminProfileController::class, 'storeAdmin'])->name('profile.storeAdmin');
+    Route::put('/profile/admins/{adminUser}', [AdminProfileController::class, 'updateAdmin'])->name('profile.updateAdmin');
 });

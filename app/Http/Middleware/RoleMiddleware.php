@@ -11,17 +11,17 @@ class RoleMiddleware
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
         }
 
         $user = auth()->user();
 
-        if (!in_array($user->role, $roles)) {
+        if (! in_array($user->role, $roles)) {
             // Redirect to their respective dashboard instead of showing raw error
             return match ($user->role) {
                 'admin' => redirect()->route('admin.dashboard')->with('error', 'Akses tidak diizinkan untuk peran Anda.'),
@@ -31,9 +31,17 @@ class RoleMiddleware
             };
         }
 
+        // Update last seen timestamp for online status monitoring (throttled to 1 write/min)
+        if ($user->last_seen_at === null || $user->last_seen_at->lt(now()->subMinute()) || ! $user->is_online) {
+            $user->forceFill([
+                'is_online' => true,
+                'last_seen_at' => now(),
+            ])->saveQuietly();
+        }
+
         // Driver verification check
         if ($user->role === 'driver' && $user->driver) {
-            if ($user->driver->verification_status === 'pending' && !$request->routeIs('driver.pending') && !$request->routeIs('logout')) {
+            if ($user->driver->verification_status === 'pending' && ! $request->routeIs('driver.pending') && ! $request->routeIs('logout')) {
                 return redirect()->route('driver.pending');
             }
         }
@@ -41,4 +49,3 @@ class RoleMiddleware
         return $next($request);
     }
 }
-

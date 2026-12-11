@@ -19,7 +19,7 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label for="company_name" class="form-label small fw-bold text-dark">Nama Perusahaan / Mitra <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control @error('company_name') is-invalid @enderror" id="company_name" name="company_name" value="{{ old('company_name') }}" required placeholder="Contoh: PT Grand Sahid Hotel">
+                        <input type="text" class="form-control @error('company_name') is-invalid @enderror" id="company_name" name="company_name" value="{{ old('company_name') }}" required placeholder="Contoh: PT Varia Usaha Beton / PT Japfa Comfeed">
                         @error('company_name')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -65,7 +65,7 @@
 
                     <div class="col-12">
                         <label for="address" class="form-label small fw-bold text-dark">Alamat Lengkap Pengiriman <span class="text-danger">*</span></label>
-                        <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address" rows="3" required placeholder="Jl. Raya Industri Blok C No. 5, Jakarta">{{ old('address') }}</textarea>
+                        <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address" rows="3" required placeholder="Jl. Lingkar Timur No. 33, Kec. Candi, Kabupaten Sidoarjo / Surabaya">{{ old('address') }}</textarea>
                         @error('address')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror

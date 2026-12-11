@@ -108,7 +108,7 @@ class FinancialFeatureTest extends TestCase
             'notes' => 'Selesai kirim',
         ]);
 
-        $response->assertRedirect(route('driver.jobs.show', $assignment->id));
+        $response->assertRedirect(route('driver.jobs.completed', $assignment->id));
 
         $this->assertDatabaseHas('orders', [
             'id' => $order->id,

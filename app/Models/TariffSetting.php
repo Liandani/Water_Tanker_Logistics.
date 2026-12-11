@@ -21,6 +21,12 @@ class TariffSetting extends Model
         'depot_longitude',
     ];
 
+    protected $attributes = [
+        'company_address' => 'Jl. Raya Sukodono No.27-3, Dusun Malang Ganting, Ganting, Kec. Gedangan, Kabupaten Sidoarjo, Jawa Timur 61254',
+        'depot_latitude' => -7.3964000,
+        'depot_longitude' => 112.7050000,
+    ];
+
     public static function current(): self
     {
         return self::firstOrCreate([], [
@@ -28,12 +34,11 @@ class TariffSetting extends Model
             'delivery_price_per_km' => 15000.00,
             'base_fee' => 50000.00,
             'company_name' => 'Tirta Segar Mandiri Tanker Logistics',
-            'company_address' => 'Jl. Industri Distribusi Air No. 88, Kawasan Pergudangan, Jakarta',
+            'company_address' => 'Jl. Raya Sukodono No.27-3, Dusun Malang Ganting, Ganting, Kec. Gedangan, Kabupaten Sidoarjo, Jawa Timur 61254',
             'company_phone' => '+62 812-3456-7890',
             'company_email' => 'operasional@tirtamandiri.co.id',
-            'depot_latitude' => -6.2088,
-            'depot_longitude' => 106.8456,
+            'depot_latitude' => -7.3964000,
+            'depot_longitude' => 112.7050000,
         ]);
     }
 }
-

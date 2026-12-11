@@ -79,21 +79,25 @@
 
 <!-- Active Delivery Alert if any -->
 @php
-    $activeDelivery = $recentOrders->where('status', 'Dikirim')->first();
+    $activeDelivery = $recentOrders->whereIn('status', ['Dikirim', 'Diproses'])->first();
 @endphp
 @if($activeDelivery)
     <div class="card card-fresh border-0 mb-4 shadow-sm" style="background: linear-gradient(135deg, #0B3D62, #1687D9); color: white;">
         <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
-                <span class="badge bg-aqua text-dark fw-bold mb-2">PENGIRIMAN SEDANG BERLANGSUNG</span>
-                <h5 class="fw-bold mb-1">Pesanan #{{ $activeDelivery->order_number }} sedang menuju lokasi Anda!</h5>
+                <span class="badge bg-aqua text-dark fw-bold mb-2">
+                    {{ $activeDelivery->status === 'Dikirim' ? 'PENGIRIMAN SEDANG BERLANGSUNG' : 'ARMADA SUDAH DITUGASKAN' }}
+                </span>
+                <h5 class="fw-bold mb-1">
+                    Pesanan #{{ $activeDelivery->order_number }} {{ $activeDelivery->status === 'Dikirim' ? 'sedang menuju lokasi Anda!' : 'siap dikirim ke lokasi Anda' }}
+                </h5>
                 <p class="mb-0 text-light opacity-75 small">
                     Driver: <strong>{{ $activeDelivery->activeAssignment->driver->user->name ?? 'Ditugaskan' }}</strong> &bull; Truk Tangki: <strong>{{ $activeDelivery->activeAssignment->vehicle->plate_number ?? '-' }}</strong> ({{ number_format($activeDelivery->volume, 0, ',', '.') }} Liter)
                 </p>
             </div>
             <div>
                 <a href="{{ route('customer.orders.tracking', $activeDelivery->id) }}" class="btn btn-aqua fw-bold px-4 py-2 text-nowrap shadow">
-                    <i class="bi bi-geo-alt-fill me-1"></i> Buka Live Tracking Peta
+                    <i class="bi bi-geo-alt-fill me-1"></i> Live Maps Driver
                 </a>
             </div>
         </div>
@@ -156,6 +160,8 @@
                                 <span class="badge badge-selesai px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> Selesai</span>
                             @elseif($order->status === 'Pending Review')
                                 <span class="badge badge-kendala px-3 py-2 rounded-pill"><i class="bi bi-exclamation-triangle-fill me-1"></i> Kendala</span>
+                            @elseif($order->status === 'Batal Terkendala')
+                                <span class="badge badge-kendala px-3 py-2 rounded-pill"><i class="bi bi-arrow-repeat me-1"></i> Batal Terkendala</span>
                             @else
                                 <span class="badge badge-dibatalkan px-3 py-2 rounded-pill"><i class="bi bi-x-circle-fill me-1"></i> {{ $order->status }}</span>
                             @endif
@@ -165,9 +171,9 @@
                                 <a href="{{ route('customer.orders.show', $order->id) }}" class="btn btn-outline-secondary" title="Detail Pesanan">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                @if($order->status === 'Dikirim')
-                                    <a href="{{ route('customer.orders.tracking', $order->id) }}" class="btn btn-primary-blue" title="Live Tracking">
-                                        <i class="bi bi-geo-alt"></i>
+                                @if(in_array($order->status, ['Diproses', 'Dikirim']))
+                                    <a href="{{ route('customer.orders.tracking', $order->id) }}" class="btn btn-primary-blue" title="Live Maps Driver">
+                                        <i class="bi bi-geo-alt-fill"></i>
                                     </a>
                                 @endif
                                 <a href="{{ route('customer.orders.invoice', $order->id) }}" class="btn btn-outline-info" title="Invoice">

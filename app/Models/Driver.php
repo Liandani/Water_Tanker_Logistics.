@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Driver extends Model
 {
@@ -27,24 +29,36 @@ class Driver extends Model
         ];
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function assignments()
+    public function vehicles(): HasMany
+    {
+        return $this->hasMany(Vehicle::class);
+    }
+
+    public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);
     }
 
-    public function ratings()
+    public function ratings(): HasMany
     {
         return $this->hasMany(Rating::class);
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
     public function averageRating(): float
     {
-        return round((float) $this->ratings()->avg('rating'), 1) ?: 5.0;
+        $avg = $this->reviews()->avg('driver_rating') ?? $this->ratings()->avg('rating');
+
+        return round((float) $avg, 1) ?: 5.0;
     }
 
     public function totalCompletedDeliveries(): int
@@ -52,4 +66,3 @@ class Driver extends Model
         return $this->assignments()->where('status', 'Completed')->count();
     }
 }
-

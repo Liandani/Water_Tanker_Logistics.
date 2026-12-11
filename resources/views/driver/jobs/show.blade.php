@@ -284,8 +284,11 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">Foto Bukti Pengiriman (Ground Tank / Selang) <span class="text-danger">*</span></label>
-                        <input type="file" name="photo" class="form-control" accept="image/*" capture="environment" required>
-                        <small class="text-muted" style="font-size: 0.72rem;">Wajib mengunggah foto fisik pengisian air di lokasi.</small>
+                        <input type="file" name="photo" class="form-control @error('photo') is-invalid @enderror" accept="image/*" capture="environment" required>
+                        <small class="text-muted" style="font-size: 0.72rem;">Status hanya akan berubah menjadi Selesai setelah foto bukti terunggah.</small>
+                        @error('photo')
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
+                        @enderror
                     </div>
 
                     <div class="mb-3">
@@ -307,4 +310,47 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    @if($errors->has('photo'))
+        document.addEventListener('DOMContentLoaded', function () {
+            const modalEl = document.getElementById('completeModal');
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                new bootstrap.Modal(modalEl).show();
+            }
+        });
+    @endif
+
+    @if(in_array($assignment->status, ['In Transit', 'Filling Water']))
+        (function () {
+            const gpsUrl = "{{ route('driver.jobs.gps', $assignment->id) }}";
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            function pushCurrentLocation() {
+                if (!navigator.geolocation || !token) return;
+                navigator.geolocation.getCurrentPosition(function (pos) {
+                    fetch(gpsUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': token,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            latitude: pos.coords.latitude,
+                            longitude: pos.coords.longitude,
+                            speed: pos.coords.speed,
+                            heading: pos.coords.heading
+                        })
+                    }).catch(function () {});
+                }, function () {}, { enableHighAccuracy: true });
+            }
+
+            pushCurrentLocation();
+            setInterval(pushCurrentLocation, 10000);
+        })();
+    @endif
+</script>
+@endpush
 

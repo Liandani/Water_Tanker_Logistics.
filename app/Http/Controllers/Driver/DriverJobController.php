@@ -8,12 +8,12 @@ use App\Models\Assignment;
 use App\Models\DeliveryLocation;
 use App\Models\DeliveryProof;
 use App\Models\FinancialTransaction;
+use App\Models\Income;
 use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class DriverJobController extends Controller
 {
@@ -43,7 +43,7 @@ class DriverJobController extends Controller
             'document',
             'proof',
             'latestLocation',
-            'locations'
+            'locations',
         ]);
 
         return view('driver.jobs.show', compact('assignment'));
@@ -165,7 +165,7 @@ class DriverJobController extends Controller
             NotificationService::notifyCustomer(
                 $assignment->order,
                 'Armada Tiba di Lokasi - Pengisian Air',
-                "Driver telah tiba di lokasi pengiriman dan sedang memulai proses pengisian air tangki.",
+                'Driver telah tiba di lokasi pengiriman dan sedang memulai proses pengisian air tangki.',
                 route('customer.orders.show', $assignment->order_id),
                 'info'
             );
@@ -235,16 +235,22 @@ class DriverJobController extends Controller
     {
         $this->authorizeDriver($assignment);
 
+        if (! in_array($assignment->status, ['In Transit', 'Filling Water'], true)) {
+            return back()->with('error', 'Status pengiriman hanya dapat diselesaikan setelah perjalanan dimulai dan pengisian air dilakukan.');
+        }
+
         $validated = $request->validate([
             'photo' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'], // Max 5MB
             'recipient_name' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'photo.required' => 'Anda wajib mengunggah foto bukti pengiriman sebelum status dapat diperbarui menjadi Selesai.',
         ]);
 
         // Store proof photo securely
         $path = $request->file('photo')->store('proofs', 'public');
 
-        DB::transaction(function () use ($assignment, $validated, $path) {
+        DB::transaction(function () use ($assignment, $validated, $path): void {
             // 1. Create delivery proof
             DeliveryProof::create([
                 'order_id' => $assignment->order_id,
@@ -269,20 +275,49 @@ class DriverJobController extends Controller
                 'payment_status' => 'Paid',
             ]);
 
-            // 4. Release vehicle & driver
-            $assignment->vehicle->update(['status' => 'Ready']);
-            $assignment->driver->update(['availability_status' => 'Aktif']);
+            // 4. Release vehicle & driver only if no other active assignments remain
+            $vehicleStillActive = Assignment::where('vehicle_id', $assignment->vehicle_id)
+                ->where('id', '!=', $assignment->id)
+                ->whereIn('status', ['Assigned', 'Accepted', 'In Transit', 'Filling Water'])
+                ->exists();
+
+            if (! $vehicleStillActive) {
+                $assignment->vehicle->update(['status' => 'Ready']);
+            }
+
+            $driverStillOnDelivery = Assignment::where('driver_id', $assignment->driver_id)
+                ->where('id', '!=', $assignment->id)
+                ->whereIn('status', ['In Transit', 'Filling Water'])
+                ->exists();
+
+            $assignment->driver->update([
+                'availability_status' => $driverStillOnDelivery ? 'On Delivery' : 'Aktif',
+            ]);
 
             // 5. Automatic financial income record (guaranteed idempotent - no duplicate)
-            $existingIncome = FinancialTransaction::where('order_id', $order->id)->where('type', 'income')->first();
-            if (!$existingIncome) {
+            $incomeDescription = "Pemasukan otomatis dari pesanan selesai {$order->order_number} ({$order->volume} L ke {$order->customer->company_name})";
+
+            $existingTx = FinancialTransaction::where('order_id', $order->id)->where('type', 'income')->first();
+            if (! $existingTx) {
                 FinancialTransaction::create([
                     'order_id' => $order->id,
                     'type' => 'income',
                     'category' => 'Penjualan Air',
                     'amount' => $order->total_price,
                     'transaction_date' => Carbon::today(),
-                    'description' => "Pemasukan otomatis dari pesanan selesai {$order->order_number} ({$order->volume} L ke {$order->customer->company_name})",
+                    'description' => $incomeDescription,
+                    'created_by' => Auth::id(),
+                ]);
+            }
+
+            $existingIncome = Income::where('order_id', $order->id)->first();
+            if (! $existingIncome) {
+                Income::create([
+                    'order_id' => $order->id,
+                    'category' => 'Penjualan Air',
+                    'amount' => $order->total_price,
+                    'transaction_date' => Carbon::today(),
+                    'description' => $incomeDescription,
                     'created_by' => Auth::id(),
                 ]);
             }
@@ -299,7 +334,7 @@ class DriverJobController extends Controller
 
         NotificationService::notifyAdmins(
             'Pengiriman Selesai',
-            "Driver {$assignment->driver->user->name} telah menyelesaikan pengiriman order {$assignment->order->order_number}. Pemasukan Rp " . number_format($assignment->order->total_price, 0, ',', '.') . " telah dicatat otomatis.",
+            "Driver {$assignment->driver->user->name} telah menyelesaikan pengiriman order {$assignment->order->order_number}. Pemasukan Rp ".number_format($assignment->order->total_price, 0, ',', '.').' telah dicatat otomatis.',
             route('admin.orders.show', $assignment->order_id),
             'success',
             $assignment->order_id
@@ -307,8 +342,22 @@ class DriverJobController extends Controller
 
         ActivityLog::log('ORDER_COMPLETED', "Order {$assignment->order->order_number} diselesaikan oleh Driver {$assignment->driver->user->name}. Bukti terunggah.", Auth::id());
 
-        return redirect()->route('driver.jobs.show', $assignment->id)
+        return redirect()->route('driver.jobs.completed', $assignment->id)
             ->with('success', 'Pengiriman berhasil diselesaikan! Bukti pengiriman telah tersimpan.');
+    }
+
+    public function completed(Assignment $assignment)
+    {
+        $this->authorizeDriver($assignment);
+
+        $assignment->load(['order.customer', 'vehicle', 'proof']);
+
+        if ($assignment->status !== 'Completed' || ! $assignment->proof) {
+            return redirect()->route('driver.jobs.show', $assignment->id)
+                ->with('error', 'Status pengiriman belum selesai karena bukti pengiriman belum diunggah.');
+        }
+
+        return view('driver.jobs.completed', compact('assignment'));
     }
 
     public function reportIssue(Request $request, Assignment $assignment)
@@ -320,7 +369,7 @@ class DriverJobController extends Controller
             'description' => ['required', 'string', 'min:5', 'max:1000'],
         ]);
 
-        $reason = "[{$validated['issue_type']}] " . $validated['description'];
+        $reason = "[{$validated['issue_type']}] ".$validated['description'];
 
         DB::transaction(function () use ($assignment, $reason, $validated) {
             $assignment->update([
@@ -370,9 +419,8 @@ class DriverJobController extends Controller
     protected function authorizeDriver(Assignment $assignment): void
     {
         $driver = Auth::user()->driver;
-        if (!$driver || $assignment->driver_id !== $driver->id) {
+        if (! $driver || $assignment->driver_id !== $driver->id) {
             abort(403, 'Anda tidak memiliki hak akses untuk pekerjaan ini.');
         }
     }
 }
-

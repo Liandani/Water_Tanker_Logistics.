@@ -46,9 +46,13 @@
         <header class="bg-dark-blue text-white py-3 px-3 shadow-sm sticky-top">
             <div class="d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="rounded-circle bg-primary-blue text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; font-size: 1.1rem;">
-                        <i class="bi bi-truck"></i>
-                    </div>
+                    @if(auth()->user()->avatar)
+                        <img src="{{ asset('storage/' . auth()->user()->avatar) }}" alt="{{ auth()->user()->name }}" class="rounded-circle object-fit-cover border border-2 border-info" style="width: 40px; height: 40px;">
+                    @else
+                        <div class="rounded-circle bg-primary-blue text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                            <i class="bi bi-truck"></i>
+                        </div>
+                    @endif
                     <div>
                         <div class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ auth()->user()->name }}</div>
                         <small class="text-info" style="font-size: 0.72rem;">Driver Truk Tangki</small>

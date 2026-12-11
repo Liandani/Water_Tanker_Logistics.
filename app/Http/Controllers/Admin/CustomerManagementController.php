@@ -24,11 +24,11 @@ class CustomerManagementController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('company_name', 'like', "%{$search}%")
-                  ->orWhere('contact_person', 'like', "%{$search}%")
-                  ->orWhereHas('user', function ($uq) use ($search) {
-                      $uq->where('email', 'like', "%{$search}%")
-                         ->orWhere('phone', 'like', "%{$search}%");
-                  });
+                    ->orWhere('contact_person', 'like', "%{$search}%")
+                    ->orWhereHas('user', function ($uq) use ($search) {
+                        $uq->where('email', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -71,8 +71,8 @@ class CustomerManagementController extends Controller
                 'company_name' => $validated['company_name'],
                 'contact_person' => $validated['name'],
                 'address' => $validated['address'],
-                'latitude' => $validated['latitude'] ?? -6.200000,
-                'longitude' => $validated['longitude'] ?? 106.816666,
+                'latitude' => $validated['latitude'] ?? -7.3964000,
+                'longitude' => $validated['longitude'] ?? 112.7050000,
                 'business_category' => $validated['business_category'],
             ]);
 
@@ -94,6 +94,7 @@ class CustomerManagementController extends Controller
     public function edit(Customer $customer)
     {
         $customer->load('user');
+
         return view('admin.customers.edit', compact('customer'));
     }
 
@@ -102,7 +103,7 @@ class CustomerManagementController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'company_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $customer->user_id],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$customer->user_id],
             'phone' => ['required', 'string', 'max:20'],
             'address' => ['required', 'string'],
             'business_category' => ['required', 'string'],
@@ -118,7 +119,7 @@ class CustomerManagementController extends Controller
                 'phone' => $validated['phone'],
             ];
 
-            if (!empty($validated['password'])) {
+            if (! empty($validated['password'])) {
                 $userData['password'] = Hash::make($validated['password']);
             }
 
@@ -154,4 +155,3 @@ class CustomerManagementController extends Controller
         return redirect()->route('admin.customers.index')->with('success', "Pelanggan {$name} berhasil dihapus.");
     }
 }
-

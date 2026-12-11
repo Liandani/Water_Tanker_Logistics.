@@ -18,6 +18,7 @@ class AuthController extends Controller
         if (Auth::check()) {
             return $this->redirectBasedOnRole(Auth::user());
         }
+
         return view('auth.login');
     }
 
@@ -36,8 +37,15 @@ class AuthController extends Controller
 
             if ($user->status === 'inactive') {
                 Auth::logout();
+
                 return back()->with('error', 'Akun Anda dinonaktifkan oleh administrator.');
             }
+
+            $user->forceFill([
+                'is_online' => true,
+                'last_login_at' => now(),
+                'last_seen_at' => now(),
+            ])->saveQuietly();
 
             ActivityLog::log('USER_LOGIN', "User {$user->name} ({$user->role}) berhasil login.", $user->id);
 
@@ -52,7 +60,14 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         if (Auth::check()) {
-            ActivityLog::log('USER_LOGOUT', "User " . Auth::user()->name . " logout.", Auth::id());
+            /** @var User $user */
+            $user = Auth::user();
+            $user->forceFill([
+                'is_online' => false,
+                'last_seen_at' => null,
+            ])->saveQuietly();
+
+            ActivityLog::log('USER_LOGOUT', "User {$user->name} logout.", $user->id);
         }
 
         Auth::logout();
@@ -93,8 +108,8 @@ class AuthController extends Controller
             'company_name' => $validated['company_name'],
             'contact_person' => $validated['name'],
             'address' => $validated['address'],
-            'latitude' => -6.200000, // default jakarta if not geocoded
-            'longitude' => 106.816666,
+            'latitude' => -7.3964000, // default Sidoarjo / Surabaya area if not geocoded
+            'longitude' => 112.7050000,
             'business_category' => $validated['business_category'],
         ]);
 
@@ -108,6 +123,7 @@ class AuthController extends Controller
         ActivityLog::log('CUSTOMER_REGISTER', "Pelanggan {$validated['company_name']} mendaftar.", $user->id);
 
         Auth::login($user);
+
         return redirect()->route('customer.dashboard')->with('success', 'Selamat datang! Akun pelanggan berhasil dibuat.');
     }
 
@@ -122,9 +138,11 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'phone' => ['required', 'string', 'max:20'],
-            'license_number' => ['nullable', 'string', 'max:50'],
+            'license_number' => ['required', 'string', 'min:5', 'max:50'],
             'identity_number' => ['nullable', 'string', 'max:50'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'license_number.required' => 'Nomor SIM wajib diisi untuk pendaftaran driver.',
         ]);
 
         $user = User::create([
@@ -138,7 +156,7 @@ class AuthController extends Controller
 
         Driver::create([
             'user_id' => $user->id,
-            'license_number' => $validated['license_number'] ?? null,
+            'license_number' => trim($validated['license_number']),
             'identity_number' => $validated['identity_number'] ?? null,
             'availability_status' => 'Libur',
             'verification_status' => 'pending',
@@ -154,6 +172,7 @@ class AuthController extends Controller
         ActivityLog::log('DRIVER_REGISTER', "Driver baru {$validated['name']} mendaftar dan menunggu verifikasi.", $user->id);
 
         Auth::login($user);
+
         return redirect()->route('driver.pending');
     }
 
@@ -168,6 +187,9 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'phone' => ['nullable', 'string', 'max:20'],
+            'branch_name' => ['required', 'string', 'max:150'],
+            'position' => ['nullable', 'string', 'max:150'],
+            'address' => ['nullable', 'string', 'max:500'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'security_key' => ['required', 'string'],
         ]);
@@ -181,14 +203,21 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
+            'branch_name' => $validated['branch_name'],
+            'position' => $validated['position'] ?? 'Admin Cabang',
+            'address' => $validated['address'] ?? null,
             'password' => Hash::make($validated['password']),
             'role' => 'admin',
             'status' => 'active',
+            'is_online' => true,
+            'last_login_at' => now(),
+            'last_seen_at' => now(),
         ]);
 
         ActivityLog::log('ADMIN_REGISTER', "Admin baru {$user->name} dibuat via activation key.", $user->id);
 
         Auth::login($user);
+
         return redirect()->route('admin.dashboard')->with('success', 'Akun Administrator berhasil diaktifkan.');
     }
 
@@ -200,6 +229,7 @@ class AuthController extends Controller
     public function forgotPassword(Request $request)
     {
         $request->validate(['email' => ['required', 'email']]);
+
         return back()->with('status', 'Instruksi reset kata sandi telah dikirimkan ke email Anda jika terdaftar.');
     }
 
@@ -209,6 +239,7 @@ class AuthController extends Controller
         if ($user && $user->role === 'driver' && $user->driver && $user->driver->verification_status === 'verified') {
             return redirect()->route('driver.dashboard');
         }
+
         return view('driver.pending');
     }
 
@@ -224,4 +255,3 @@ class AuthController extends Controller
         };
     }
 }
-

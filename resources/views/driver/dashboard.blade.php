@@ -44,47 +44,47 @@
     </div>
 </div>
 
-<!-- Active Ongoing Job (If any) -->
-@if($activeJob)
+<!-- Active Ongoing Jobs -->
+@forelse($activeJobs as $job)
     <div class="card driver-card p-3 mb-3 shadow" style="background: linear-gradient(135deg, #0B3D62, #1687D9); color: white;">
         <div class="d-flex justify-content-between align-items-start mb-2">
             <span class="badge bg-warning text-dark fw-bold">
-                @if($activeJob->status === 'Assigned')
+                @if($job->status === 'Assigned')
                     <i class="bi bi-bell-fill me-1"></i> TUGAS BARU MENUNGGU
-                @elseif($activeJob->status === 'Accepted')
+                @elseif($job->status === 'Accepted')
                     <i class="bi bi-check2-circle me-1"></i> TUGAS DITERIMA - SIAP
-                @elseif($activeJob->status === 'In Transit')
+                @elseif($job->status === 'In Transit')
                     <i class="bi bi-truck me-1"></i> DALAM PERJALANAN
-                @elseif($activeJob->status === 'Filling Water')
+                @elseif($job->status === 'Filling Water')
                     <i class="bi bi-water me-1"></i> PENGISIAN AIR BERLANGSUNG
                 @endif
             </span>
-            <small class="text-light opacity-75">#{{ $activeJob->order->order_number }}</small>
+            <small class="text-light opacity-75">#{{ $job->order->order_number }}</small>
         </div>
 
-        <h5 class="fw-bold text-white mb-1">{{ $activeJob->order->customer->company_name }}</h5>
+        <h5 class="fw-bold text-white mb-1">{{ $job->order->customer->company_name }}</h5>
         <p class="small text-light opacity-90 mb-2">
-            <i class="bi bi-geo-alt-fill me-1 text-warning"></i> {{ Str::limit($activeJob->order->delivery_address, 75) }}
+            <i class="bi bi-geo-alt-fill me-1 text-warning"></i> {{ Str::limit($job->order->delivery_address, 75) }}
         </p>
 
         <div class="bg-white bg-opacity-10 rounded p-2 mb-3 small d-flex justify-content-between">
-            <span>Muatan: <strong>{{ number_format($activeJob->order->volume, 0, ',', '.') }} L</strong></span>
-            <span>Plat: <strong>{{ $activeJob->vehicle->plate_number }}</strong></span>
-            <span>Jarak: <strong>{{ $activeJob->order->estimated_distance }} km</strong></span>
+            <span>Muatan: <strong>{{ number_format($job->order->volume, 0, ',', '.') }} L</strong></span>
+            <span>Plat: <strong>{{ $job->vehicle->plate_number }}</strong></span>
+            <span>Jarak: <strong>{{ $job->order->estimated_distance }} km</strong></span>
         </div>
 
         <div class="d-grid gap-2">
-            <a href="{{ route('driver.jobs.show', $activeJob->id) }}" class="btn btn-warning fw-bold py-2 shadow-sm fs-6">
-                <i class="bi bi-arrow-right-circle-fill me-1"></i> Buka Rincian & Update Job
+            <a href="{{ route('driver.jobs.show', $job->id) }}" class="btn btn-warning fw-bold py-2 shadow-sm fs-6">
+                <i class="bi bi-arrow-right-circle-fill me-1"></i> Buka Rincian &amp; Update Job
             </a>
-            @if(in_array($activeJob->status, ['Accepted', 'In Transit', 'Filling Water']))
-                <a href="{{ route('driver.jobs.navigation', $activeJob->id) }}" class="btn btn-outline-light btn-sm py-2 fw-semibold">
-                    <i class="bi bi-map-fill me-1"></i> Peta Navigasi & Kirim Posisi GPS
+            @if(in_array($job->status, ['Accepted', 'In Transit', 'Filling Water']))
+                <a href="{{ route('driver.jobs.navigation', $job->id) }}" class="btn btn-outline-light btn-sm py-2 fw-semibold">
+                    <i class="bi bi-map-fill me-1"></i> Peta Navigasi &amp; Kirim Posisi GPS
                 </a>
             @endif
         </div>
     </div>
-@else
+@empty
     <div class="card driver-card p-4 mb-3 bg-white text-center">
         <i class="bi bi-cup-hot text-muted fs-1 mb-2"></i>
         <h6 class="fw-bold text-dark mb-1">Tidak Ada Tugas Aktif Saat Ini</h6>
@@ -92,7 +92,7 @@
             Anda sedang tidak dalam tugas pengiriman. Notifikasi akan berbunyi saat Admin menugaskan pengiriman baru.
         </p>
     </div>
-@endif
+@endforelse
 
 <!-- Recent Delivery History -->
 <div class="card driver-card p-3 bg-white mb-4">

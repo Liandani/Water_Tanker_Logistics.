@@ -69,9 +69,13 @@
                     <tr>
                         <td>
                             <div class="d-flex align-items-center gap-2">
-                                <div class="rounded-circle bg-primary-blue text-white d-flex align-items-center justify-content-center fw-bold" style="width: 38px; height: 38px;">
-                                    {{ substr($d->user->name, 0, 1) }}
-                                </div>
+                                @if($d->user->avatar)
+                                    <img src="{{ asset('storage/' . $d->user->avatar) }}" alt="{{ $d->user->name }}" class="rounded-circle object-fit-cover border" style="width: 38px; height: 38px;">
+                                @else
+                                    <div class="rounded-circle bg-primary-blue text-white d-flex align-items-center justify-content-center fw-bold" style="width: 38px; height: 38px;">
+                                        {{ substr($d->user->name, 0, 1) }}
+                                    </div>
+                                @endif
                                 <div>
                                     <a href="{{ route('admin.drivers.show', $d->id) }}" class="fw-bold text-decoration-none text-primary-blue">
                                         {{ $d->user->name }}

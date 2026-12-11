@@ -59,8 +59,8 @@
     const updateGpsUrl = "{{ route('driver.jobs.gps', $assignment->id) }}";
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
-    let driverLat = {{ (float) ($assignment->driver->current_latitude ?? -6.2088000) }};
-    let driverLng = {{ (float) ($assignment->driver->current_longitude ?? 106.8456000) }};
+    let driverLat = {{ (float) ($assignment->driver->current_latitude ?? -7.3964000) }};
+    let driverLng = {{ (float) ($assignment->driver->current_longitude ?? 112.7050000) }};
 
     // Setup map
     const map = L.map('driverNavMap').setView([driverLat, driverLng], 13);
@@ -146,10 +146,10 @@
     if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(onGpsPositionSuccess, onGpsPositionError, { enableHighAccuracy: true });
 
-        // Update periodically every 20 seconds
+        // Update periodically every 8 seconds
         setInterval(function() {
             navigator.geolocation.getCurrentPosition(onGpsPositionSuccess, onGpsPositionError, { enableHighAccuracy: true });
-        }, 20000);
+        }, 8000);
     } else {
         document.getElementById('gpsCoordText').innerText = 'Browser tidak mendukung GPS';
     }

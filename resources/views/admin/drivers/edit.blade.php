@@ -73,8 +73,11 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="license_number" class="form-label small fw-bold text-dark">Nomor SIM</label>
-                        <input type="text" class="form-control" id="license_number" name="license_number" value="{{ old('license_number', $driver->license_number) }}">
+                        <label for="license_number" class="form-label small fw-bold text-dark">Nomor SIM <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control @error('license_number') is-invalid @enderror" id="license_number" name="license_number" value="{{ old('license_number', $driver->license_number) }}" required>
+                        @error('license_number')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
 
                     <div class="col-md-6">
